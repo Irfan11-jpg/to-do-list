@@ -11,6 +11,8 @@ class TaskController extends Controller
     public function index()
     {
         $user = Auth::user();
+        
+        // Mengambil tugas milik user yang sedang login
         $tasks = Task::where('user_id', $user->id)->latest()->get();
 
         // Hitung data untuk statistik chart & diagram
@@ -21,6 +23,7 @@ class TaskController extends Controller
         
         $progressPercentage = $total > 0 ? round(($completed / $total) * 100) : 0;
 
+        // Kirim SEMUA variabel yang dibutuhkan oleh view dashboard
         return view('dashboard', compact('tasks', 'pending', 'inProgress', 'completed', 'total', 'progressPercentage'));
     }
 
@@ -43,7 +46,9 @@ class TaskController extends Controller
 
     public function update(Request $request, Task $task)
     {
-        $this->authorizeUser($task);
+        if ($task->user_id !== Auth::id()) {
+            abort(403);
+        }
 
         $request->validate([
             'title' => 'required|string|max:255',
@@ -58,16 +63,12 @@ class TaskController extends Controller
 
     public function destroy(Task $task)
     {
-        $this->authorizeUser($task);
+        if ($task->user_id !== Auth::id()) {
+            abort(403);
+        }
+        
         $task->delete();
 
         return redirect()->back()->with('success', 'Tugas berhasil dihapus!');
-    }
-
-    private function authorizeUser(Task $task)
-    {
-        if ($task->user_id !== Auth::id()) {
-            abort(403, 'Aksi tidak diizinkan.');
-        }
     }
 }
